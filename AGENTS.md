@@ -33,6 +33,12 @@ arrivals; `src/lib/live.svelte.ts` polls them every 5 seconds while the page is 
 
 The app is unofficial and must say so; do not use agency logos.
 
+## Favorites
+
+The star in a sheet's header saves the open stop or route (a bus stars its
+route) to `localStorage` (`cr:favorites`). Favorites head the Routes sheet, and
+favorite stops are filled with the accent colour on the map.
+
 ## Map
 
 `scripts/basemap.js` copies the Charlottesville area out of the daily Protomaps

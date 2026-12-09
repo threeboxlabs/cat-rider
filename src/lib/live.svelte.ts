@@ -31,6 +31,8 @@ class Live {
 	selection = $state.raw<Selection>(null);
 	/** Arrivals for the selected stop; null while loading. */
 	arrivals = $state.raw<Arrival[] | null>(null);
+	/** Starred stops and routes, oldest first, as `stop/${key}` or `route/${key}`. */
+	favorites = $state.raw<string[]>([]);
 	/** True when the selected stop's arrivals could not be fetched. */
 	arrivalsFailed = $state(false);
 
@@ -49,6 +51,16 @@ class Live {
 
 	shown(agency: string) {
 		return this.chosen[agency] ?? sources.find((s) => s.id === agency)?.on ?? false;
+	}
+
+	isFavorite(kind: 'stop' | 'route', key: string) {
+		return this.favorites.includes(`${kind}/${key}`);
+	}
+
+	toggleFavorite(kind: 'stop' | 'route', key: string) {
+		const id = `${kind}/${key}`;
+		this.favorites = this.favorites.includes(id) ? this.favorites.filter((f) => f !== id) : [...this.favorites, id];
+		localStorage.setItem('cr:favorites', JSON.stringify(this.favorites));
 	}
 
 	toggle(agency: string) {
@@ -74,6 +86,11 @@ class Live {
 	/** Starts polling; returns a function that stops it. */
 	start() {
 		this.chosen = saved();
+		try {
+			this.favorites = JSON.parse(localStorage.getItem('cr:favorites') ?? '[]');
+		} catch {
+			// Start with none.
+		}
 		const stop = /^#stop\/(.+)$/.exec(location.hash)?.[1];
 		if (stop) this.select({ kind: 'stop', key: decodeURIComponent(stop) });
 		for (const s of sources) if (this.shown(s.id)) void this.#load(s);

@@ -17,6 +17,7 @@
 		const flavor = dark.matches ? 'dark' : 'light';
 		const halo = dark.matches ? '#1c2124' : '#ffffff';
 		const ink = dark.matches ? '#f0f0e9' : '#252c30';
+		const accent = dark.matches ? '#e8b39d' : '#a45c43';
 		return {
 			version: 8,
 			glyphs: `${location.origin}/basemap/fonts/{fontstack}/{range}.pbf`,
@@ -53,7 +54,7 @@
 					minzoom: 13,
 					paint: {
 						'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, ['case', ['get', 'selected'], 6, 2.5], 16, ['case', ['get', 'selected'], 10, 6]],
-						'circle-color': ['case', ['get', 'selected'], ink, halo],
+						'circle-color': ['case', ['get', 'selected'], ink, ['get', 'favorite'], accent, halo],
 						'circle-stroke-color': ['case', ['get', 'selected'], halo, ink],
 						'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 16, 2],
 						'circle-opacity': ['get', 'opacity'],
@@ -88,10 +89,10 @@
 		const focus = live.focus;
 		const selected = live.selection?.kind === 'stop' ? live.selection.key : '';
 		const features = Object.values(live.stops)
-			.filter((s) => live.shown(s.agency) && (s.key === selected || s.routes.some((r) => live.routes[r]?.running || r === focus)))
+			.filter((s) => live.shown(s.agency) && (s.key === selected || live.isFavorite('stop', s.key) || s.routes.some((r) => live.routes[r]?.running || r === focus)))
 			.map((s) => ({
 				type: 'Feature' as const,
-				properties: { key: s.key, name: s.name, selected: s.key === selected, opacity: !focus || s.routes.includes(focus) || s.key === selected ? 1 : 0.15 },
+				properties: { key: s.key, name: s.name, selected: s.key === selected, favorite: live.isFavorite('stop', s.key), opacity: !focus || s.routes.includes(focus) || s.key === selected ? 1 : 0.15 },
 				geometry: { type: 'Point' as const, coordinates: [s.lng, s.lat] }
 			}));
 		(map?.getSource('stops') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features });

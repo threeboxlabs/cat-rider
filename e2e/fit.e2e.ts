@@ -27,6 +27,12 @@ for (const vp of viewports) {
 		await expect(page.getByRole('heading', { name: /Downtown Transit/ })).toBeVisible();
 		await expect(page.getByText('3 min').first()).toBeVisible();
 		await expectFits(page, 'stop');
+
+		await page.getByRole('button', { name: 'Favorite' }).click();
+		await page.getByRole('button', { name: 'Close' }).click();
+		await page.getByRole('button', { name: 'Routes', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Favorites' })).toBeVisible();
+		await expectFits(page, 'routes with favorites');
 	});
 }
 
@@ -46,6 +52,32 @@ test('hiding an agency removes its buses', async ({ page }) => {
 	await page.getByRole('button', { name: 'Routes', exact: true }).click();
 	await page.getByRole('checkbox', { name: 'UVA' }).uncheck();
 	await expect(page.locator('.bus')).toHaveCount(20);
+});
+
+test('starred stops and routes are kept and listed under Favorites', async ({ page }) => {
+	await mockApis(page);
+	await page.goto('/#stop/cat:17333');
+	const star = page.getByRole('button', { name: 'Favorite' });
+	await expect(star).toHaveAttribute('aria-pressed', 'false');
+	await star.click();
+	await expect(star).toHaveAttribute('aria-pressed', 'true');
+
+	// A bus stars its route.
+	await page.getByRole('button', { name: /Cherry Ave\/Harris Rd, bus 100/ }).dispatchEvent('click');
+	await page.getByRole('button', { name: 'Favorite' }).click();
+
+	await page.goto('/');
+	await page.reload();
+	await page.getByRole('button', { name: 'Routes', exact: true }).click();
+	const rows = page.locator('.sheet ul').first().getByRole('button');
+	await expect(rows).toHaveText([/Downtown Transit Station/, /Cherry Ave\/Harris Rd/]);
+
+	await rows.first().click();
+	await expect(page.getByRole('heading', { name: /Downtown Transit/ })).toBeVisible();
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	await page.getByRole('button', { name: 'Close' }).click();
+	await page.getByRole('button', { name: 'Routes', exact: true }).click();
+	await expect(rows).toHaveText([/Cherry Ave\/Harris Rd/]);
 });
 
 test('Jaunt is off and loads nothing until switched on', async ({ page }) => {

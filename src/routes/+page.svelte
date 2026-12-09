@@ -3,7 +3,7 @@
 	import Map from '#lib/Map.svelte';
 	import Badge from '#lib/Badge.svelte';
 	import { live, sources } from '#lib/live.svelte.ts';
-	import type { Arrival } from '#lib/types.ts';
+	import type { Arrival, Route, Stop } from '#lib/types.ts';
 
 	onMount(() => live.start());
 
@@ -18,6 +18,16 @@
 				.filter((r) => r.agency === s.id)
 				.sort((a, b) => Number(b.running) - Number(a.running))
 		}))
+	);
+	// What the star in the sheet header applies to: the open stop, or the open route (a bus stars its route).
+	const starred = $derived(stop ? { kind: 'stop' as const, key: stop.key } : route ? { kind: 'route' as const, key: route.key } : undefined);
+	const favorites = $derived(
+		live.favorites.flatMap((id): ({ id: string; stop: Stop; route?: undefined } | { id: string; stop?: undefined; route: Route })[] => {
+			const [kind, key] = [id.slice(0, id.indexOf('/')), id.slice(id.indexOf('/') + 1)];
+			const s = kind === 'stop' ? live.stops[key] : undefined;
+			const r = kind === 'route' ? live.routes[key] : undefined;
+			return s ? [{ id, stop: s }] : r ? [{ id, route: r }] : [];
+		})
 	);
 	const buses = (key: string) => live.vehicles.filter((v) => v.route === key).length;
 	const due = (a: Arrival) => (a.minutes <= 0 ? 'Due' : `${a.minutes} min`);
@@ -53,11 +63,36 @@
 						<p class="sub">{agency(route.agency)}{bus ? ` bus ${bus.name}` : ''}{route.note ? ` · ${route.note}` : ''}</p>
 					</div>
 				{/if}
+				{#if starred}
+					{@const on = live.isFavorite(starred.kind, starred.key)}
+					<button class="key star" class:on aria-label="Favorite" aria-pressed={on} onclick={() => live.toggleFavorite(starred.kind, starred.key)}>{on ? '★' : '☆'}</button>
+				{/if}
 				<button class="key close" aria-label="Close" onclick={() => live.select(null)}>✕</button>
 			</header>
 
 			<div class="body">
 				{#if sel.kind === 'routes'}
+					{#if favorites.length}
+						<div class="agency"><h2>Favorites</h2></div>
+						<ul>
+							{#each favorites as f (f.id)}
+								<li>
+									{#if f.stop}
+										<button class="row" onclick={() => live.select({ kind: 'stop', key: f.stop.key })}>
+											<span class="dot"></span>
+											<span class="name">{f.stop.name}<small>{agency(f.stop.agency)} stop</small></span>
+										</button>
+									{:else}
+										<button class="row" class:off={!f.route.running} onclick={() => live.select({ kind: 'route', key: f.route.key })}>
+											<Badge route={f.route} />
+											<span class="name">{f.route.name}<small>{agency(f.route.agency)}</small></span>
+											<span class="when">{f.route.running ? buses(f.route.key) || '' : 'Not running'}</span>
+										</button>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
 					{#each groups as g (g.source.id)}
 						<label class="agency">
 							<h2>{g.source.name}</h2>
@@ -215,11 +250,29 @@
 		color: var(--muted);
 		font-size: 0.8125rem;
 	}
-	.close {
-		margin-left: auto;
+	.close,
+	.star {
 		flex: none;
 		width: var(--tap);
 		padding: 0;
+	}
+	.star {
+		font-size: 1.25rem;
+	}
+	.star.on {
+		color: var(--accent);
+	}
+	/* Whichever comes first is pushed to the right edge. */
+	.star,
+	.close:first-of-type {
+		margin-left: auto;
+	}
+	/* A stop, drawn as it is on the map. */
+	.dot {
+		flex: none;
+		width: 30px;
+		height: 14px;
+		background: radial-gradient(circle, var(--accent) 0 4px, var(--ink) 4.5px 6.5px, transparent 7px);
 	}
 	.body {
 		min-height: 0;

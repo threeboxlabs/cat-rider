@@ -29,11 +29,11 @@ class Live {
 	/** The rider's own on/off choices by agency id; others follow the agency's default. */
 	chosen = $state.raw(saved<Record<string, boolean>>('cr:agencies', {}));
 	selection = $state.raw<Selection>(null);
-	/** Arrivals for the selected stop; null while loading. */
+	/** Buses due at the selected stop, or the stops ahead of the selected bus; null while loading. */
 	arrivals = $state.raw<Arrival[] | null>(null);
 	/** Starred stops and routes, oldest first, as `stop/${key}` or `route/${key}`. */
 	favorites = $state.raw(saved<string[]>('cr:favorites', []));
-	/** True when the selected stop's arrivals could not be fetched. */
+	/** True when those could not be fetched. */
 	arrivalsFailed = $state(false);
 
 	#network = new Map<string, { routes: Route[]; stops: Stop[] }>();
@@ -78,7 +78,7 @@ class Live {
 		this.selection = selection;
 		this.arrivals = null;
 		this.arrivalsFailed = false;
-		if (selection?.kind === 'stop') void this.#arrivals();
+		void this.#arrivals();
 		const hash = selection?.kind === 'stop' ? `#stop/${selection.key}` : '';
 		if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname);
 	}
@@ -132,12 +132,13 @@ class Live {
 
 	async #arrivals() {
 		const sel = this.selection;
-		if (sel?.kind !== 'stop') return;
-		const stop = this.stops[sel.key];
-		const source = sources.find((s) => s.id === stop?.agency);
-		if (!stop || !source) return;
+		if (sel?.kind !== 'stop' && sel?.kind !== 'bus') return;
+		const stop = sel.kind === 'stop' ? this.stops[sel.key] : undefined;
+		const bus = sel.kind === 'bus' ? this.vehicles.find((v) => v.key === sel.key) : undefined;
+		const source = sources.find((s) => s.id === (stop ?? bus)?.agency);
+		if (!source) return;
 		try {
-			const arrivals = await source.arrivals(stop);
+			const arrivals = stop ? await source.arrivals(stop) : await source.upcoming(bus!);
 			if (this.selection !== sel) return;
 			this.arrivals = arrivals;
 			this.arrivalsFailed = false;

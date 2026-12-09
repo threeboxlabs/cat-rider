@@ -32,6 +32,12 @@ export type Vehicle = {
 	next: Arrival[];
 };
 
+/** Soonest first, keeping only the first visit to each stop. */
+export function eachStopOnce(arrivals: Arrival[]): Arrival[] {
+	const seen = new Set<string | undefined>();
+	return [...arrivals].sort((a, b) => a.minutes - b.minutes).filter((a) => !seen.has(a.stop) && seen.add(a.stop));
+}
+
 export type Source = {
 	id: string;
 	name: string;
@@ -43,4 +49,6 @@ export type Source = {
 	network(): Promise<{ routes: Route[]; stops: Stop[] }>;
 	vehicles(): Promise<Vehicle[]>;
 	arrivals(stop: Stop): Promise<Arrival[]>;
+	/** Every stop the bus is predicted to reach, soonest first, each stop once. Runs past the end of the current trip. */
+	upcoming(bus: Vehicle): Promise<Arrival[]>;
 };

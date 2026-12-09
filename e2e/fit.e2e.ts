@@ -42,7 +42,22 @@ test('tapping a bus shows its route and next stops', async ({ page }) => {
 	await page.getByRole('button', { name: /Cherry Ave\/Harris Rd, bus 100/ }).dispatchEvent('click');
 	await expect(page.getByRole('heading', { name: 'Cherry Ave/Harris Rd' })).toBeVisible();
 	await expect(page.getByText('CAT bus 100')).toBeVisible();
-	await expect(page.locator('.sheet .row').first()).toContainText('10:40 AM');
+	// Every stop ahead, through the end of this trip and into the next one.
+	const rows = page.locator('.sheet .row');
+	await expect(rows).toHaveCount(31);
+	await expect(rows.first()).toContainText('W Main St at 11th St Eastbound');
+	await expect(rows.nth(11)).toContainText('Downtown Transit Station');
+});
+
+test('favorite stops head the list of stops ahead of a bus', async ({ page }) => {
+	await mockApis(page);
+	await page.goto('/#stop/cat:17333');
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	await page.getByRole('button', { name: /Cherry Ave\/Harris Rd, bus 100/ }).dispatchEvent('click');
+	const rows = page.locator('.sheet .row');
+	await expect(rows).toHaveCount(31);
+	await expect(rows.first()).toContainText('Downtown Transit Station');
+	await expect(rows.nth(1)).toContainText('W Main St at 11th St Eastbound');
 });
 
 test('hiding an agency removes its buses', async ({ page }) => {

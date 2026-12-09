@@ -1,7 +1,7 @@
 // TransLoc's public map service, used by UVA's University Transit Service and
 // Jaunt's CONNECT commuter routes. Undocumented but open (CORS *).
 import { decodePolyline } from './polyline.ts';
-import type { Arrival, Route, Source, Stop, Vehicle } from './types.ts';
+import { eachStopOnce, type Arrival, type Route, type Source, type Stop, type Vehicle } from './types.ts';
 
 type TlStop = { AddressID: number; Description: string; Latitude: number; Longitude: number };
 type TlRoute = {
@@ -84,6 +84,22 @@ export function transloc(id: string, name: string, host: string, on: boolean, ev
 					bus: names.get(t.VehicleId) ?? ''
 				})))
 				.sort((a, b) => a.minutes - b.minutes);
+		},
+
+		async upcoming(bus) {
+			const rows = await get<TlArrival[]>('GetStopArrivalTimes');
+			const now = Date.now();
+			return eachStopOnce(
+				rows.flatMap((r) =>
+					r.Times.filter((t) => `${id}:${t.VehicleId}` === bus.key).map((t): Arrival => ({
+						route: `${id}:${r.RouteId}`,
+						minutes: Math.max(0, Math.round(t.Seconds / 60)),
+						time: clock.format(now + t.Seconds * 1000),
+						bus: bus.name,
+						stop: `${id}:${r.StopId}`
+					}))
+				)
+			);
 		}
 	};
 }

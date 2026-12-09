@@ -26,6 +26,8 @@ arrivals; `src/lib/live.svelte.ts` polls them every 5 seconds while the page is 
 - CAT: ETA Transit "ETA SPOT", `catpublic.etaspot.net/service.php` (`src/lib/cat.ts`).
   `get_routes`, `get_stops`, `get_vehicles`, `get_stop_etas`; `get_patterns` and
   `get_schedules` also work. Static GTFS: `apps.charlottesville.gov/publicfiles/GTFS.zip`.
+  The vehicle feed carries only a bus's next five stops; `get_stop_etas` with no
+  `stopID` returns every stop's arrivals, which gives the full list ahead of a bus.
 - UVA (University Transit Service) and Jaunt CONNECT: TransLoc,
   `{uva,jaunt}.transloc.com/Services/JSONPRelay.svc` (`src/lib/transloc.ts`).
 - Not included: Afton Express (BRITE) has a static GTFS feed only; Greyhound and

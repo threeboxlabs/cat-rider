@@ -8,7 +8,7 @@ export async function mockApis(page: Page) {
 	const json = (name: string) => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fixture(name) });
 	await page.route('https://catpublic.etaspot.net/**', (route) => {
 		const url = route.request().url();
-		const name = url.includes('get_routes') ? 'cat-routes' : url.includes('get_stops') ? 'cat-stops' : url.includes('get_vehicles') ? 'cat-vehicles' : 'cat-etas';
+		const name = url.includes('get_routes') ? 'cat-routes' : url.includes('get_stops') ? 'cat-stops' : url.includes('get_vehicles') ? 'cat-vehicles' : url.includes('stopID=') ? 'cat-etas' : 'cat-etas-all';
 		return route.fulfill(json(name));
 	});
 	await page.route('https://uva.transloc.com/**', (route) => {

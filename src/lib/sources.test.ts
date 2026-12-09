@@ -18,7 +18,7 @@ test('decodes an encoded polyline to [lng, lat]', () => {
 });
 
 test('CAT: routes, merged stops, in-service buses and arrivals', async () => {
-	serve({ get_routes: 'cat-routes', get_stops: 'cat-stops', get_vehicles: 'cat-vehicles', get_stop_etas: 'cat-etas' });
+	serve({ get_routes: 'cat-routes', get_stops: 'cat-stops', get_vehicles: 'cat-vehicles', 'stopID=': 'cat-etas', get_stop_etas: 'cat-etas-all' });
 	const { routes, stops } = await cat.network();
 	expect(routes).toHaveLength(12);
 	expect(routes[0]).toMatchObject({ key: 'cat:1', short: '1', name: 'PVCC/Woolen Mills', color: '#F47721' });
@@ -36,6 +36,15 @@ test('CAT: routes, merged stops, in-service buses and arrivals', async () => {
 
 	const arrivals = await cat.arrivals(station);
 	expect(arrivals[0]).toMatchObject({ route: 'cat:6', minutes: 3, time: '10:50 AM' });
+
+	// Bus 100 finishes its inbound trip at the station and carries on outbound.
+	const ahead = await cat.upcoming(buses.find((b) => b.name === '100')!);
+	expect(ahead).toHaveLength(31);
+	expect(new Set(ahead.map((a) => a.stop)).size).toBe(31);
+	expect(ahead.map((a) => a.minutes)).toEqual([...ahead.map((a) => a.minutes)].sort((a, b) => a - b));
+	expect(ahead[0]).toMatchObject({ stop: 'cat:11138', minutes: 1 });
+	expect(ahead.findIndex((a) => a.stop === 'cat:17333')).toBe(11);
+	expect(ahead.at(-1)).toMatchObject({ stop: 'cat:19324', minutes: 42 });
 });
 
 test('TransLoc: routes, stops shared between routes, buses and arrivals', async () => {
@@ -52,4 +61,9 @@ test('TransLoc: routes, stops shared between routes, buses and arrivals', async 
 	const arrivals = await uva.arrivals(stops.find((s) => s.key === 'uva:113')!);
 	expect(arrivals[0]).toMatchObject({ route: 'uva:53', minutes: 5, bus: '12532' });
 	expect(arrivals.map((a) => a.minutes)).toEqual([...arrivals.map((a) => a.minutes)].sort((a, b) => a - b));
+
+	const ahead = await uva.upcoming(buses[0]);
+	expect(ahead.length).toBeGreaterThan(5);
+	expect(new Set(ahead.map((a) => a.stop)).size).toBe(ahead.length);
+	expect(ahead.find((a) => a.stop === 'uva:113')).toMatchObject({ minutes: 5, bus: '12532' });
 });

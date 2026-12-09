@@ -1,7 +1,7 @@
 // Charlottesville Area Transit. CAT's tracker is ETA Transit's "ETA SPOT"; its
 // JSON service is undocumented but open (CORS *, the public site's own token).
 import { decodePolyline } from './polyline.ts';
-import type { Arrival, Source, Stop, Vehicle } from './types.ts';
+import { eachStopOnce, type Arrival, type Source, type Stop, type Vehicle } from './types.ts';
 
 const base = 'https://catpublic.etaspot.net/service.php?token=TESTING&service=';
 
@@ -79,5 +79,13 @@ export const cat: Source = {
 	async arrivals(stop) {
 		const rows = await get<{ enRoute: Eta[] }>(`get_stop_etas&stopID=${stop.id}`);
 		return (rows[0]?.enRoute ?? []).map(arrival);
+	},
+
+	// The vehicle feed lists only a bus's next five stops. Asking for every
+	// stop's arrivals and picking out this bus gives the rest, including the
+	// start of its next trip.
+	async upcoming(bus) {
+		const rows = await get<{ enRoute: Eta[] }>('get_stop_etas');
+		return eachStopOnce(rows.flatMap((r) => r.enRoute).filter((e) => e.equipmentID === bus.name).map(arrival));
 	}
 };

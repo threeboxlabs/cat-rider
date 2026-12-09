@@ -29,6 +29,14 @@
 			return s ? [{ id, stop: s }] : r ? [{ id, route: r }] : [];
 		})
 	);
+	// Stops ahead of the open bus: favorites first, each group soonest first.
+	// Until the full list arrives (or if it fails) fall back to the few the vehicle feed carries.
+	const ahead = $derived.by(() => {
+		if (!bus) return [];
+		const list = live.arrivals?.length ? live.arrivals : bus.next;
+		const starred = (a: Arrival) => !!a.stop && live.isFavorite('stop', a.stop);
+		return [...list.filter(starred), ...list.filter((a) => !starred(a))];
+	});
 	const buses = (key: string) => live.vehicles.filter((v) => v.route === key).length;
 	const due = (a: Arrival) => (a.minutes <= 0 ? 'Due' : `${a.minutes} min`);
 	const agency = (id: string) => sources.find((s) => s.id === id)?.name ?? '';
@@ -136,14 +144,15 @@
 						</ul>
 					{/if}
 				{:else if bus}
-					{#if bus.next.length}
+					{#if ahead.length}
 						<ul>
-							{#each bus.next as a, i (i)}
+							{#each ahead as a (a.stop)}
 								{@const s = a.stop ? live.stops[a.stop] : undefined}
 								{#if s}
 									<li>
 										<button class="row" onclick={() => live.select({ kind: 'stop', key: s.key })}>
 											<span class="name">{s.name}<small>{a.time}</small></span>
+											{#if live.isFavorite('stop', s.key)}<span class="fav" aria-label="Favorite">★</span>{/if}
 											<span class="when" class:due={a.minutes <= 1}>{due(a)}</span>
 										</button>
 									</li>
@@ -334,8 +343,12 @@
 		font-weight: 400;
 		font-size: 0.8125rem;
 	}
-	.due {
+	.due,
+	.fav {
 		color: var(--accent);
+	}
+	.fav {
+		flex: none;
 	}
 	.empty,
 	.credit {

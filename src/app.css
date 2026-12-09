@@ -1,0 +1,79 @@
+:root {
+	/* GridZero palette: paper controls with a 3px bottom edge, 6px radii. */
+	color-scheme: light dark;
+	--paper: #faf9f5;
+	--surface: #f0efea;
+	--ink: #252c30;
+	--muted: #687476;
+	--line: #d5d6d0;
+	--edge: #9aa5a1;
+	--accent: #a45c43;
+	--r: 6px;
+	--tap: 44px;
+	font: 16px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
+	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--paper: #151a1b;
+		--surface: #21282a;
+		--ink: #f0f0e9;
+		--muted: #a2adb0;
+		--line: #343d40;
+		--edge: #4b5659;
+		--accent: #e8b39d;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	background: var(--surface);
+	color: var(--ink);
+	overscroll-behavior: none;
+}
+/* Phones never pan sideways or double-tap zoom the page; the map handles its own gestures. */
+html {
+	touch-action: manipulation;
+	text-size-adjust: 100%;
+}
+html,
+body {
+	overflow-x: clip;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+	-webkit-user-select: none;
+}
+h1,
+h2,
+p,
+ul {
+	margin: 0;
+	padding: 0;
+}
+ul {
+	list-style: none;
+}
+a {
+	color: inherit;
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}

@@ -80,6 +80,25 @@ test('starred stops and routes are kept and listed under Favorites', async ({ pa
 	await expect(rows).toHaveText([/Cherry Ave\/Harris Rd/]);
 });
 
+test('the box around the favorites is kept for the next launch', async ({ page }) => {
+	await mockApis(page);
+	await page.goto('/#stop/cat:17333');
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	const home = () => page.evaluate(() => JSON.parse(localStorage.getItem('cr:home') ?? 'null'));
+	await expect.poll(home).toEqual([[-78.47733306884766, 38.028987884521484], [-78.47733306884766, 38.028987884521484]]);
+
+	// Adding a route widens it to the whole line.
+	await page.getByRole('button', { name: /Pantops, bus/ }).first().dispatchEvent('click');
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	await expect.poll(async () => (await home())[1][0]).toBeGreaterThan(-78.46);
+
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	await page.goto('/#stop/cat:17333');
+	await page.reload();
+	await page.getByRole('button', { name: 'Favorite' }).click();
+	await expect.poll(home).toBeNull();
+});
+
 test('Jaunt is off and loads nothing until switched on', async ({ page }) => {
 	await mockApis(page);
 	const calls: string[] = [];

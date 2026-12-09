@@ -1,5 +1,8 @@
 // Generates build/sw.js after `vite build`.
 //  - App files and the low-zoom map are precached, so the app opens offline.
+//  - A new release installs alongside the running one and waits; the page asks
+//    it to take over when that will not interrupt anyone (src/lib/updates.ts).
+//    Until then the old page keeps its own cache.
 //  - Street-level map tiles are cached as they are viewed and kept until the
 //    basemap is rebuilt (`pnpm basemap`).
 //  - Route and stop lists are fetched fresh, falling back to the last copy.
@@ -45,7 +48,16 @@ self.addEventListener('install', (e) => {
 		Promise.all([
 			caches.open(APP).then((c) => c.addAll(URLS)),
 			caches.open(TILES).then((c) => c.addAll(LOW))
-		]).then(() => self.skipWaiting())
+		])
+	);
+});
+self.addEventListener('message', (e) => {
+	if (e.data?.type !== 'ACTIVATE_UPDATE' || !e.source) return;
+	e.waitUntil(
+		self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+			// Another open window may be mid-use on the old version; leave it be.
+			if (windows.every((w) => w.id === e.source.id)) return self.skipWaiting();
+		})
 	);
 });
 self.addEventListener('activate', (e) => {

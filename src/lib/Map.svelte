@@ -156,13 +156,19 @@
 	}
 
 	onMount(() => {
+		// Open on the rider's favorites when there are any, otherwise where they
+		// last looked. A reload to pick up an app update keeps the current view.
+		const resumed = sessionStorage.getItem('cr:resume');
+		sessionStorage.removeItem('cr:resume');
 		const view = JSON.parse(localStorage.getItem('cr:view') ?? 'null') as { center: LngLat; zoom: number } | null;
+		const home = resumed ? null : (JSON.parse(localStorage.getItem('cr:home') ?? 'null') as [LngLat, LngLat] | null);
 		const [w, s, e, n] = basemap.bounds;
 		const m = new maplibregl.Map({
 			container: el,
 			style: style(),
-			center: view?.center ?? [-78.4905, 38.0335],
-			zoom: view?.zoom ?? 13.2,
+			...(home
+				? { bounds: home, fitBoundsOptions: { padding: { top: 70, bottom: 40, left: 30, right: 30 }, maxZoom: 15 } }
+				: { center: view?.center ?? [-78.4905, 38.0335], zoom: view?.zoom ?? 13.2 }),
 			minZoom: basemap.minzoom,
 			maxZoom: 19,
 			maxBounds: [[w, s], [e, n]],
@@ -213,6 +219,20 @@
 	});
 	$effect(() => {
 		drawBuses(live.vehicles);
+	});
+
+	// Remember the box around the favorites for the next launch. Favorites whose
+	// agency has not loaded are left out; nothing is written until one is known.
+	$effect(() => {
+		if (!live.favorites.length) return void localStorage.removeItem('cr:home');
+		const box = new maplibregl.LngLatBounds();
+		for (const id of live.favorites) {
+			const key = id.slice(id.indexOf('/') + 1);
+			const stop = id.startsWith('stop/') ? live.stops[key] : undefined;
+			if (stop) box.extend([stop.lng, stop.lat]);
+			for (const c of (id.startsWith('route/') && live.routes[key]?.line) || []) box.extend(c);
+		}
+		if (!box.isEmpty()) localStorage.setItem('cr:home', JSON.stringify(box.toArray()));
 	});
 
 	// Bring the chosen route, stop or bus into view, clear of the sheet. Once per

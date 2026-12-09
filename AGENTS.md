@@ -39,6 +39,19 @@ The star in a sheet's header saves the open stop or route (a bus stars its
 route) to `localStorage` (`cr:favorites`). Favorites head the Routes sheet, and
 favorite stops are filled with the accent colour on the map.
 
+When there are favorites the map opens on the box around them (kept in
+`cr:home` so it applies before any data loads); otherwise it opens where the
+rider last looked.
+
+## Updates
+
+No prompts, as in GridZero (`src/lib/updates.ts`). The app checks for a new
+release at every launch and every return to the foreground. A new service
+worker installs alongside the running one and waits; if the rider has not
+touched anything yet, the page tells it to take over and reloads once, keeping
+the current map view. A rider already using the map is never reloaded.
+`e2e/updates.sw.ts` covers this in Chromium against `build/`.
+
 ## Map
 
 `scripts/basemap.js` copies the Charlottesville area out of the daily Protomaps

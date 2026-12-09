@@ -12,13 +12,13 @@ export const sources: Source[] = [
 export type Selection = { kind: 'stop' | 'bus' | 'route' | 'routes'; key: string } | null;
 
 const TICK = 5000;
-const saved = (): Record<string, boolean> => {
+function saved<T>(key: string, fallback: T): T {
 	try {
-		return JSON.parse(localStorage.getItem('cr:agencies') ?? '{}');
+		return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
 	} catch {
-		return {};
+		return fallback;
 	}
-};
+}
 
 class Live {
 	routes = $state.raw<Record<string, Route>>({});
@@ -27,12 +27,12 @@ class Live {
 	/** Names of agencies whose live feed is failing. */
 	down = $state.raw<string[]>([]);
 	/** The rider's own on/off choices by agency id; others follow the agency's default. */
-	chosen = $state.raw<Record<string, boolean>>({});
+	chosen = $state.raw(saved<Record<string, boolean>>('cr:agencies', {}));
 	selection = $state.raw<Selection>(null);
 	/** Arrivals for the selected stop; null while loading. */
 	arrivals = $state.raw<Arrival[] | null>(null);
 	/** Starred stops and routes, oldest first, as `stop/${key}` or `route/${key}`. */
-	favorites = $state.raw<string[]>([]);
+	favorites = $state.raw(saved<string[]>('cr:favorites', []));
 	/** True when the selected stop's arrivals could not be fetched. */
 	arrivalsFailed = $state(false);
 
@@ -85,12 +85,6 @@ class Live {
 
 	/** Starts polling; returns a function that stops it. */
 	start() {
-		this.chosen = saved();
-		try {
-			this.favorites = JSON.parse(localStorage.getItem('cr:favorites') ?? '[]');
-		} catch {
-			// Start with none.
-		}
 		const stop = /^#stop\/(.+)$/.exec(location.hash)?.[1];
 		if (stop) this.select({ kind: 'stop', key: decodeURIComponent(stop) });
 		for (const s of sources) if (this.shown(s.id)) void this.#load(s);
